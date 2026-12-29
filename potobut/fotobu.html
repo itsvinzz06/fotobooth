@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FotoBooth Kepinn — Photobooth Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Great Vibes, Alex Brush, Pacifico, Montserrat, Playfair Display, Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Montserrat:wght@400;500;600;700&family=Pacifico&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        montserrat: ['Montserrat', 'sans-serif'],
+                        script: ['"Great Vibes"', 'cursive'],
+                        alex: ['"Alex Brush"', 'cursive'],
+                        pacifico: ['Pacifico', 'cursive'],
+                        serif: ['"Playfair Display"', 'serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            bg: '#F4F2F5',
+                            card: '#FFFFFF',
+                            ink: '#1C1917',
+                            muted: '#78716C',
+                            border: '#E5E0E6',
+                            accent: '#E11D48',
+                            accentHover: '#BE123C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #D6D3D1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A8A29E; }
+
+        /* Flash Effect Animation */
+        @keyframes cameraFlash {
+            0% { opacity: 0.95; }
+            100% { opacity: 0; }
+        }
+        .flash-active { animation: cameraFlash 0.45s ease-out forwards; }
+
+        /* Countdown Pulse */
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .countdown-pop { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        /* Drag & Drop Highlight */
+        .slot-drag-over {
+            outline: 3px dashed #E11D48 !important;
+            outline-offset: -3px;
+            transform: scale(0.98);
+        }
+
+        /* 3D Metallic Bevel Inner Frame Styles */
+        .bevel-silver {
+            padding: 6px;
+            background: linear-gradient(135deg, #f3f4f6 0%, #9ca3af 28%, #e5e7eb 50%, #4b5563 78%, #d1d5db 100%);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.9), 0 4px 10px rgba(0,0,0,0.45);
+        }
+        .bevel-silver-inner {
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.55), inset -1px -1px 3px rgba(255,255,255,0.35);
+        }
+
+        .bevel-gold {
+            padding: 6px;
+            background: linear-gradient(135deg, #fef08a 0%, #ca8a04 28%, #fef9c3 50%, #854d0e 78%, #eab308 100%);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.85), 0 4px 10px rgba(0,0,0,0.45);
+        }
+        .bevel-gold-inner {
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5), inset -1px -1px 3px rgba(255,255,255,0.3);
+        }
+
+        .frame-white {
+            padding: 5px;
+            background: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .frame-black {
+            padding: 5px;
+            background: #09090B;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+        }
+        .frame-none {
+            padding: 0;
+            background: transparent;
+        }
+
+        /* Print Media Styles */
+        @media print {
+            @page {
+                margin: 6mm;
+                size: auto;
+            }
+            body {
+                background: #FFFFFF !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #print-area {
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                width: 100% !important;
+                min-height: 96vh !important;
+                background: transparent !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .strip-card {
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-studio-bg text-studio-ink min-h-screen flex flex-col font-sans antialiased selection:bg-rose-100 selection:text-rose-900">
+
+    <!-- Flash Overlay -->
+    <div id="flash-overlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
+
+    <!-- Notification Toast -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none no-print w-[90%] max-w-sm"></div>
+
+    <!-- Header -->
+    <header class="bg-studio-card/90 backdrop-blur-md border-b border-studio-border sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-[#1e0a1a] text-white flex items-center justify-center shadow-sm border border-purple-900/40">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                        <circle cx="12" cy="13" r="3"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">FotoBooth Kepinn <span class="font-normal text-studio-muted">Studio</span></h1>
+                    <p class="text-[11px] text-studio-muted hidden sm:block">Photobooth Template</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+                <button id="btn-reset-all" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-studio-muted hover:text-studio-ink hover:bg-stone-100 transition flex items-center gap-1.5" title="Hapus semua foto">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span class="hidden md:inline">Ulangi</span>
+                </button>
+                <button id="btn-print" class="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-studio-border text-studio-ink hover:bg-stone-50 transition shadow-sm flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                    </svg>
+                    <span>Cetak Foto</span>
+                </button>
+                <button id="btn-download" class="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1e0a1a] text-white hover:bg-[#33112c] transition shadow-sm flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>Unduh PNG</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT COLUMN: Camera Booth & Template Controls -->
+        <section class="lg:col-span-5 flex flex-col gap-5 no-print">
+            
+            <!-- 1. Camera Preview Card -->
+            <div class="bg-studio-card rounded-3xl border border-studio-border p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span id="cam-status-dot" class="w-2.5 h-2.5 rounded-full bg-stone-300"></span>
+                        <span id="cam-status-text" class="text-xs font-semibold text-studio-muted uppercase tracking-wider">Kamera Siap</span>
+                    </div>
+                    <span id="slot-counter-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-100 text-studio-ink">
+                        0 / 3 Foto
+                    </span>
+                </div>
+
+                <!-- Viewport Video -->
+                <div class="relative w-full aspect-[4/3] bg-stone-900 rounded-2xl overflow-hidden shadow-inner flex items-center justify-center">
+                    <video id="webcam-video" autoplay playsinline muted class="w-full h-full object-cover transform -scale-x-100 hidden"></video>
+                    
+                    <!-- Placeholder -->
+                    <div id="camera-placeholder" class="text-center p-6 flex flex-col items-center gap-3 text-stone-300">
+                        <div class="w-14 h-14 rounded-2xl bg-stone-800 flex items-center justify-center">
+                            <svg class="w-7 h-7 text-stone-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-white">Nyalakan Kamera atau Upload Foto</p>
+                            <p class="text-xs text-stone-400 mt-1">Gunakan webcam untuk berfoto langsung atau unggah dari galeri.</p>
+                        </div>
+                        <button id="btn-start-camera" class="mt-1 px-4 py-2 rounded-xl bg-white text-stone-900 text-xs font-semibold hover:bg-stone-100 transition shadow">
+                            Aktifkan Kamera
+                        </button>
+                    </div>
+
+                    <!-- Countdown Overlay -->
+                    <div id="countdown-overlay" class="absolute inset-0 bg-black/35 flex items-center justify-center hidden pointer-events-none">
+                        <span id="countdown-number" class="text-8xl font-bold text-white drop-shadow-2xl">3</span>
+                    </div>
+
+                    <!-- Retake Banner -->
+                    <div id="retake-banner" class="absolute top-3 left-3 right-3 bg-rose-600/95 backdrop-blur text-white text-xs font-semibold px-3 py-2 rounded-xl hidden flex items-center justify-between shadow-lg">
+                        <span id="retake-banner-text">Memotret ulang Slot #1</span>
+                        <button id="btn-cancel-retake" class="underline hover:text-rose-100">Batal</button>
+                    </div>
+                </div>
+
+                <!-- Camera Controls Bar -->
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-mirror" class="px-3 py-2 rounded-xl text-xs font-medium bg-stone-100 text-studio-ink hover:bg-stone-200 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                            </svg>
+                            <span id="mirror-label">Cermin: ON</span>
+                        </button>
+
+                        <select id="select-timer" class="px-3 py-2 rounded-xl text-xs font-medium bg-stone-100 text-studio-ink hover:bg-stone-200 transition outline-none cursor-pointer">
+                            <option value="0">Timer: Mati</option>
+                            <option value="3" selected>Timer: 3 dtk</option>
+                            <option value="5">Timer: 5 dtk</option>
+                            <option value="10">Timer: 10 dtk</option>
+                        </select>
+                    </div>
+
+                    <label class="px-3 py-2 rounded-xl text-xs font-medium bg-stone-100 text-studio-ink hover:bg-stone-200 transition cursor-pointer flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span>Upload</span>
+                        <input id="input-upload" type="file" accept="image/*" multiple class="hidden">
+                    </label>
+                </div>
+
+                <!-- Shutter Button -->
+                <div class="mt-3.5">
+                    <button id="btn-capture" class="w-full py-3.5 rounded-2xl bg-studio-accent hover:bg-studio-accentHover active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-rose-200 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9"/>
+                            <circle cx="12" cy="12" r="3" fill="currentColor"/>
+                        </svg>
+                        <span id="capture-btn-text">Ambil Foto Sekarang</span>
+                    </button>
+                </div>
+
+                <!-- Filter Selector -->
+                <div class="mt-4 pt-4 border-t border-studio-border">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-studio-ink">Filter Foto (Real-time & Hasil)</span>
+                        <span id="active-filter-name" class="text-[11px] text-studio-muted">Normal</span>
+                    </div>
+                    <div id="filter-buttons" class="flex gap-2 overflow-x-auto pb-1">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Template & Decoration Controls -->
+            <div class="bg-studio-card rounded-3xl border border-studio-border p-4 sm:p-5 shadow-sm flex flex-col gap-5">
+                <h2 class="font-bold text-sm tracking-tight flex items-center gap-2">
+                    <svg class="w-4 h-4 text-studio-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                    </svg>
+                    Template Bingkai & Hiasan Elegan
+                </h2>
+
+                <!-- Theme Template Presets -->
+                <div>
+                    <label class="block text-xs font-semibold text-studio-muted mb-2">Pilih Tema Template</label>
+                    <div id="template-buttons" class="grid grid-cols-2 gap-2">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Strip Layout Mode: Single 1x3 vs Twin 2x3 -->
+                <div>
+                    <label class="block text-xs font-semibold text-studio-muted mb-2">Model Cetak Strip</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-mode-single" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5">
+                            <span>Strip Tunggal (1×3)</span>
+                        </button>
+                        <button id="btn-mode-twin" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5">
+                            <span>Strip Kembar (2×3)</span>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-studio-muted mt-1.5">Strip Kembar menduplikasi 3 foto Anda menjadi 2 strip berdampingan siap cetak!</p>
+                </div>
+
+                <!-- Header Text Customization -->
+                <div class="space-y-3 pt-3 border-t border-studio-border">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-studio-muted">Teks Header Atas</label>
+                        <select id="select-script-font" class="px-2.5 py-1 rounded-lg border border-studio-border text-[11px] font-medium bg-white focus:outline-none">
+                            <option value="script">Great Vibes (Mewah)</option>
+                            <option value="alex">Alex Brush (Elegan)</option>
+                            <option value="pacifico">Pacifico (Santai)</option>
+                            <option value="serif">Playfair Display (Klasik)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <span class="text-[10px] font-semibold text-studio-muted uppercase block mb-1">Baris Atas (Kapital)</span>
+                            <input id="input-header-top" type="text" value="HAPPY" placeholder="HAPPY" class="w-full px-3 py-2 rounded-xl border border-studio-border text-xs font-semibold uppercase tracking-wider focus:outline-none focus:border-studio-ink">
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-semibold text-studio-muted uppercase block mb-1">Judul Utama (Skrip)</span>
+                            <input id="input-header-main" type="text" value="Anniversary" placeholder="Anniversary" class="w-full px-3 py-2 rounded-xl border border-studio-border text-sm focus:outline-none focus:border-studio-ink">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inner Bevel Frame & Background Color -->
+                <div class="space-y-3 pt-3 border-t border-studio-border">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-studio-muted mb-1.5">Bingkai Dalam Slot</label>
+                            <select id="select-bevel" class="w-full px-3 py-2 rounded-xl border border-studio-border text-xs font-medium bg-white focus:outline-none focus:border-studio-ink">
+                                <option value="silver" selected>Perak 3D Bevel</option>
+                                <option value="gold">Emas 3D Bevel</option>
+                                <option value="white">Putih Minimalis</option>
+                                <option value="black">Hitam Tegas</option>
+                                <option value="none">Tanpa Bingkai</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-studio-muted mb-1.5">Warna Latar Strip</label>
+                            <div class="flex items-center gap-2">
+                                <input id="input-bg-color" type="color" value="#1e0a1a" class="w-9 h-9 rounded-lg border border-studio-border cursor-pointer p-0.5 bg-white">
+                                <span id="bg-color-hex" class="text-xs font-mono text-studio-muted uppercase">#1E0A1A</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sliders -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-studio-muted">Jarak Foto</span>
+                                <span id="padding-val" class="font-mono font-medium">14px</span>
+                            </div>
+                            <input id="slider-padding" type="range" min="6" max="28" value="14" class="w-full accent-[#1e0a1a] cursor-pointer">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-studio-muted">Ukuran Judul</span>
+                                <span id="title-size-val" class="font-mono font-medium">46px</span>
+                            </div>
+                            <input id="slider-title-size" type="range" min="28" max="62" value="46" class="w-full accent-[#1e0a1a] cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Text & Stickers -->
+                <div class="space-y-3 pt-3 border-t border-studio-border">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-studio-muted">Footer / Tanggal Bawah</label>
+                        <label class="inline-flex items-center gap-1.5 text-xs text-studio-muted cursor-pointer">
+                            <input id="toggle-date" type="checkbox" checked class="rounded accent-[#1e0a1a]">
+                            <span>Tampilkan Tanggal</span>
+                        </label>
+                    </div>
+                    <input id="input-footer-text" type="text" placeholder="Contoh: Selamanya Bersama ♥" value="" class="w-full px-3.5 py-2 rounded-xl border border-studio-border text-xs focus:outline-none focus:border-studio-ink">
+
+                    <!-- Custom Date Controls -->
+                    <div id="custom-date-controls" class="space-y-2 pt-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-semibold text-studio-muted uppercase">Teks Tanggal (Bisa Ketik Bebas)</span>
+                            <button id="btn-date-today" type="button" class="text-[11px] font-semibold text-studio-accent hover:underline">Hari Ini</button>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="input-date-text" type="text" placeholder="Contoh: 29 Desember 2026" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-studio-border text-xs focus:outline-none focus:border-studio-ink">
+                            <input id="input-date-picker" type="date" title="Pilih tanggal dari kalender" class="w-36 shrink-0 px-2.5 py-2 rounded-xl border border-studio-border text-xs bg-white focus:outline-none focus:border-studio-ink cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Decorative Stickers -->
+                    <div class="pt-1">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-xs font-semibold text-studio-muted">Stiker Dekoratif</label>
+                            <button id="btn-clear-stickers" class="text-[11px] text-rose-600 hover:underline hidden">Hapus Semua</button>
+                        </div>
+                        <div id="sticker-palette" class="flex flex-wrap gap-1.5">
+                            <!-- Generated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Live Photobooth Strip Preview & Print Area -->
+        <section class="lg:col-span-7 flex flex-col items-center">
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3 no-print">
+                <div>
+                    <h2 class="text-sm font-bold tracking-tight">Pratinjau Strip Photobooth</h2>
+                    <p class="text-xs text-studio-muted">Seret (drag & drop) atau klik dua slot untuk menukar posisi foto.</p>
+                </div>
+                <span id="swap-hint-badge" class="hidden text-xs font-semibold px-3 py-1 rounded-full bg-rose-100 text-rose-700 animate-pulse">
+                    Pilih slot tujuan untuk ditukar...
+                </span>
+            </div>
+
+            <!-- Print Area Backdrop -->
+            <div id="print-area" class="w-full flex justify-center items-start bg-gradient-to-b from-[#2e3159] via-[#7c80a6] to-[#d6d7e4] border border-stone-300 rounded-3xl p-5 sm:p-8 min-h-[600px] shadow-inner overflow-x-auto">
+                <div id="strips-wrapper" class="flex flex-nowrap justify-center items-start gap-6 sm:gap-10">
+                    <!-- Strips rendered dynamically by JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Hidden Canvas for High-Res Export -->
+    <canvas id="export-canvas" class="hidden"></canvas>
+    <!-- Hidden single slot upload input -->
+    <input id="input-slot-upload" type="file" accept="image/*" class="hidden">
+
+    <script>
+        // ============================================================
+        // 1. KONFIGURASI TEMPLATE, FILTER, & STATE
+        // ============================================================
+        const FILTERS = [
+            { id: 'normal', name: 'Normal', css: 'none' },
+            { id: 'bw', name: 'Hitam Putih', css: 'grayscale(100%) contrast(1.1)' },
+            { id: 'sepia', name: 'Sepia / Vintage', css: 'sepia(70%) contrast(1.02) brightness(1.03)' },
+            { id: 'warm', name: 'Hangat', css: 'saturate(1.2) sepia(20%) brightness(1.04)' },
+            { id: 'cool', name: 'Dingin', css: 'saturate(0.95) hue-rotate(18deg) brightness(1.03)' },
+            { id: 'bright', name: 'Cerah', css: 'brightness(1.14) contrast(1.05)' },
+        ];
+
+        const TEMPLATES = [
+            {
+                id: 'anniversary',
+                name: 'Anniversary Elegan',
+                subtitle: 'Ungu Pekat & Perak 3D',
+                bgColor: '#1e0a1a',
+                headerTop: 'HAPPY',
+                headerMain: 'Anniversary',
+                scriptFont: 'script',
+                bevel: 'silver',
+                textColor: '#FFFFFF',
+                swatch: 'bg-[#1e0a1a]',
+            },
+            {
+                id: 'birthday',
+                name: 'Happy Birthday',
+                subtitle: 'Biru Tua & Emas 3D',
+                bgColor: '#0f172a',
+                headerTop: 'HAPPY',
+                headerMain: 'Birthday',
+                scriptFont: 'script',
+                bevel: 'gold',
+                textColor: '#FEF9C3',
+                swatch: 'bg-[#0f172a]',
+            },
+            {
+                id: 'wedding',
+                name: 'Happy Wedding',
+                subtitle: 'Putih Gading & Emas',
+                bgColor: '#faf6f0',
+                headerTop: 'THE WEDDING OF',
+                headerMain: 'Rama & Shinta',
+                scriptFont: 'alex',
+                bevel: 'gold',
+                textColor: '#3f3021',
+                swatch: 'bg-[#faf6f0]',
+            },
+            {
+                id: 'custom',
+                name: 'Polos / Kustom',
+                subtitle: 'Bebas Atur Sendiri',
+                bgColor: '#18181b',
+                headerTop: 'SWEET',
+                headerMain: 'Memories',
+                scriptFont: 'pacifico',
+                bevel: 'white',
+                textColor: '#FFFFFF',
+                swatch: 'bg-zinc-900',
+            },
+        ];
+
+        const SCRIPT_FONTS = {
+            script: { cssClass: 'font-script', canvasFont: '"Great Vibes", cursive', label: 'Great Vibes' },
+            alex: { cssClass: 'font-alex', canvasFont: '"Alex Brush", cursive', label: 'Alex Brush' },
+            pacifico: { cssClass: 'font-pacifico', canvasFont: 'Pacifico, cursive', label: 'Pacifico' },
+            serif: { cssClass: 'font-serif italic', canvasFont: 'italic 700 "Playfair Display", serif', label: 'Playfair Display' },
+        };
+
+        const STICKERS = ['💖', '✨', '🎀', '🌸', '🥂', '🎉', '⭐', '🦋', '💍', '🤍'];
+
+        const state = {
+            stream: null,
+            isCameraActive: false,
+            mirror: true,
+            isCountingDown: false,
+            filter: 'normal',
+            templateId: 'anniversary',
+            twinMode: true, // Default true to match the side-by-side reference image!
+            photos: [null, null, null], // 3 slots per strip
+            retakeIndex: null,
+            uploadTargetSlot: null,
+            swapSourceIndex: null,
+            bgColor: '#1e0a1a',
+            headerTop: 'HAPPY',
+            headerMain: 'Anniversary',
+            scriptFont: 'script',
+            bevel: 'silver',
+            padding: 14,
+            titleSize: 46,
+            footerText: '',
+            showDate: true,
+            customDate: '',
+            stickers: [], // { emoji, x, y } relative to each strip %
+        };
+
+        // ============================================================
+        // 2. DOM ELEMENTS
+        // ============================================================
+        const video = document.getElementById('webcam-video');
+        const camPlaceholder = document.getElementById('camera-placeholder');
+        const camStatusDot = document.getElementById('cam-status-dot');
+        const camStatusText = document.getElementById('cam-status-text');
+        const btnStartCamera = document.getElementById('btn-start-camera');
+        const btnCapture = document.getElementById('btn-capture');
+        const captureBtnText = document.getElementById('capture-btn-text');
+        const btnMirror = document.getElementById('btn-mirror');
+        const mirrorLabel = document.getElementById('mirror-label');
+        const selectTimer = document.getElementById('select-timer');
+        const inputUpload = document.getElementById('input-upload');
+        const inputSlotUpload = document.getElementById('input-slot-upload');
+        const countdownOverlay = document.getElementById('countdown-overlay');
+        const countdownNumber = document.getElementById('countdown-number');
+        const flashOverlay = document.getElementById('flash-overlay');
+        const retakeBanner = document.getElementById('retake-banner');
+        const retakeBannerText = document.getElementById('retake-banner-text');
+        const btnCancelRetake = document.getElementById('btn-cancel-retake');
+        const slotCounterBadge = document.getElementById('slot-counter-badge');
+        const swapHintBadge = document.getElementById('swap-hint-badge');
+        const stripsWrapper = document.getElementById('strips-wrapper');
+
+        const inputHeaderTop = document.getElementById('input-header-top');
+        const inputHeaderMain = document.getElementById('input-header-main');
+        const selectScriptFont = document.getElementById('select-script-font');
+        const selectBevel = document.getElementById('select-bevel');
+        const inputBgColor = document.getElementById('input-bg-color');
+        const bgColorHex = document.getElementById('bg-color-hex');
+        const sliderPadding = document.getElementById('slider-padding');
+        const paddingVal = document.getElementById('padding-val');
+        const sliderTitleSize = document.getElementById('slider-title-size');
+        const titleSizeVal = document.getElementById('title-size-val');
+        const inputFooterText = document.getElementById('input-footer-text');
+        const toggleDate = document.getElementById('toggle-date');
+        const customDateControls = document.getElementById('custom-date-controls');
+        const inputDateText = document.getElementById('input-date-text');
+        const inputDatePicker = document.getElementById('input-date-picker');
+        const btnDateToday = document.getElementById('btn-date-today');
+        const btnClearStickers = document.getElementById('btn-clear-stickers');
+        const btnModeSingle = document.getElementById('btn-mode-single');
+        const btnModeTwin = document.getElementById('btn-mode-twin');
+
+        // ============================================================
+        // 3. HELPER FUNCTIONS
+        // ============================================================
+        function getCurrentFilter() {
+            return FILTERS.find(f => f.id === state.filter) || FILTERS[0];
+        }
+
+        function formatDateID(dateObj = new Date()) {
+            return new Intl.DateTimeFormat('id-ID', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            }).format(dateObj);
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getFormattedDate() {
+            return (state.customDate || '').trim() || formatDateID(new Date());
+        }
+
+        function setTodayDate() {
+            const formatted = formatDateID(new Date());
+            state.customDate = formatted;
+            inputDateText.value = formatted;
+            inputDatePicker.value = getTodayISO();
+        }
+
+        function isColorDark(hex) {
+            const c = hex.replace('#', '');
+            if (c.length !== 6) return true;
+            const r = parseInt(c.substr(0, 2), 16);
+            const g = parseInt(c.substr(2, 2), 16);
+            const b = parseInt(c.substr(4, 2), 16);
+            return ((0.299 * r + 0.587 * g + 0.114 * b) / 255) < 0.55;
+        }
+
+        function getTextColor() {
+            return isColorDark(state.bgColor) ? '#FFFFFF' : '#2C221A';
+        }
+
+        function getFilledCount() {
+            return state.photos.filter(Boolean).length;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-stone-900 text-white',
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl text-xs font-semibold shadow-lg text-center transition-all duration-300 opacity-0 translate-y-[-8px]`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-[-8px]'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-8px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function triggerFlash() {
+            flashOverlay.classList.remove('flash-active');
+            void flashOverlay.offsetWidth;
+            flashOverlay.classList.add('flash-active');
+        }
+
+        // ============================================================
+        // 4. CAMERA LOGIC
+        // ============================================================
+        async function startCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Browser tidak mendukung kamera. Gunakan tombol Upload.', 'error');
+                return;
+            }
+            try {
+                if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+                    audio: false
+                });
+                state.stream = stream;
+                state.isCameraActive = true;
+                video.srcObject = stream;
+                video.classList.remove('hidden');
+                camPlaceholder.classList.add('hidden');
+                camStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+                camStatusText.textContent = 'Kamera Aktif';
+                updateVideoFilter();
+                showToast('Kamera berhasil diaktifkan!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Izin kamera ditolak/tidak ditemukan. Gunakan tombol Upload.', 'error');
+                camStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                camStatusText.textContent = 'Kamera Mati';
+            }
+        }
+
+        function updateVideoFilter() {
+            video.style.filter = getCurrentFilter().css;
+            video.classList.toggle('-scale-x-100', state.mirror);
+        }
+
+        function takeSnapshot() {
+            if (!state.isCameraActive || !video.videoWidth) {
+                showToast('Aktifkan kamera terlebih dahulu atau upload foto.', 'error');
+                return;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            if (state.mirror) {
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+            }
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            triggerFlash();
+            insertPhoto(canvas.toDataURL('image/jpeg', 0.92));
+        }
+
+        function insertPhoto(dataUrl, targetIndex = null) {
+            if (targetIndex !== null) {
+                state.photos[targetIndex] = dataUrl;
+                showToast(`Foto slot #${targetIndex + 1} berhasil dipasang!`, 'success');
+            } else if (state.retakeIndex !== null) {
+                state.photos[state.retakeIndex] = dataUrl;
+                showToast(`Slot #${state.retakeIndex + 1} berhasil diperbarui!`, 'success');
+                state.retakeIndex = null;
+            } else {
+                const emptyIdx = state.photos.findIndex(p => !p);
+                if (emptyIdx !== -1) {
+                    state.photos[emptyIdx] = dataUrl;
+                } else {
+                    showToast('Ketiga slot sudah penuh! Klik tombol retake di foto untuk mengganti.', 'info');
+                    return;
+                }
+            }
+            renderStrips();
+        }
+
+        function handleCaptureClick() {
+            if (state.isCountingDown) return;
+            if (!state.isCameraActive) {
+                startCamera();
+                return;
+            }
+            if (state.retakeIndex === null && getFilledCount() >= 3) {
+                showToast('Semua slot sudah penuh! Klik tombol ulangi pada foto jika ingin memotret ulang.', 'info');
+                return;
+            }
+            const seconds = parseInt(selectTimer.value, 10);
+            if (seconds <= 0) {
+                takeSnapshot();
+                return;
+            }
+            state.isCountingDown = true;
+            btnCapture.disabled = true;
+            countdownOverlay.classList.remove('hidden');
+
+            let remaining = seconds;
+            const tick = () => {
+                countdownNumber.textContent = remaining;
+                countdownNumber.classList.remove('countdown-pop');
+                void countdownNumber.offsetWidth;
+                countdownNumber.classList.add('countdown-pop');
+                if (remaining === 0) {
+                    countdownOverlay.classList.add('hidden');
+                    state.isCountingDown = false;
+                    btnCapture.disabled = false;
+                    takeSnapshot();
+                } else {
+                    remaining--;
+                    setTimeout(tick, 1000);
+                }
+            };
+            tick();
+        }
+
+        // ============================================================
+        // 5. RENDER UI CONTROLS
+        // ============================================================
+        function renderFilterButtons() {
+            const container = document.getElementById('filter-buttons');
+            container.innerHTML = '';
+            FILTERS.forEach(f => {
+                const active = state.filter === f.id;
+                const btn = document.createElement('button');
+                btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition ${
+                    active ? 'bg-[#1e0a1a] text-white border-[#1e0a1a] shadow-sm' : 'bg-stone-50 text-studio-ink border-studio-border hover:bg-stone-100'
+                }`;
+                btn.textContent = f.name;
+                btn.onclick = () => {
+                    state.filter = f.id;
+                    document.getElementById('active-filter-name').textContent = f.name;
+                    updateVideoFilter();
+                    renderFilterButtons();
+                    renderStrips();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderTemplateButtons() {
+            const container = document.getElementById('template-buttons');
+            container.innerHTML = '';
+            TEMPLATES.forEach(t => {
+                const active = state.templateId === t.id;
+                const btn = document.createElement('button');
+                btn.className = `p-2.5 rounded-2xl border text-left transition flex items-center gap-2.5 ${
+                    active ? 'border-[#1e0a1a] bg-stone-50 ring-2 ring-[#1e0a1a]/15' : 'border-studio-border bg-white hover:bg-stone-50'
+                }`;
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg border border-stone-300 shrink-0 shadow-inner ${t.swatch}"></span>
+                    <div class="overflow-hidden">
+                        <div class="text-xs font-bold truncate">${t.name}</div>
+                        <div class="text-[10px] text-studio-muted truncate">${t.subtitle}</div>
+                    </div>
+                `;
+                btn.onclick = () => applyTemplate(t);
+                container.appendChild(btn);
+            });
+        }
+
+        function applyTemplate(t) {
+            state.templateId = t.id;
+            state.bgColor = t.bgColor;
+            state.headerTop = t.headerTop;
+            state.headerMain = t.headerMain;
+            state.scriptFont = t.scriptFont;
+            state.bevel = t.bevel;
+
+            inputBgColor.value = t.bgColor;
+            bgColorHex.textContent = t.bgColor.toUpperCase();
+            inputHeaderTop.value = t.headerTop;
+            inputHeaderMain.value = t.headerMain;
+            selectScriptFont.value = t.scriptFont;
+            selectBevel.value = t.bevel;
+
+            renderTemplateButtons();
+            renderStrips();
+        }
+
+        function updateModeButtons() {
+            const activeCls = 'bg-[#1e0a1a] text-white border-[#1e0a1a] shadow-sm';
+            const idleCls = 'bg-stone-50 text-studio-ink border-studio-border hover:bg-stone-100';
+            btnModeSingle.className = `py-2.5 px-3 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5 ${!state.twinMode ? activeCls : idleCls}`;
+            btnModeTwin.className = `py-2.5 px-3 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5 ${state.twinMode ? activeCls : idleCls}`;
+        }
+
+        function renderStickerPalette() {
+            const container = document.getElementById('sticker-palette');
+            container.innerHTML = '';
+            STICKERS.forEach(emoji => {
+                const btn = document.createElement('button');
+                btn.className = 'w-9 h-9 rounded-xl bg-stone-50 hover:bg-stone-200 border border-studio-border text-lg flex items-center justify-center transition active:scale-90';
+                btn.textContent = emoji;
+                btn.onclick = () => {
+                    const x = 15 + Math.random() * 70;
+                    const y = 8 + Math.random() * 82;
+                    state.stickers.push({ emoji, x, y });
+                    renderStrips();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // ============================================================
+        // 6. RENDER STRIPS (SINGLE 1x3 OR TWIN 2x3)
+        // ============================================================
+        function getBevelClasses() {
+            if (state.bevel === 'silver') return { outer: 'bevel-silver', inner: 'bevel-silver-inner' };
+            if (state.bevel === 'gold') return { outer: 'bevel-gold', inner: 'bevel-gold-inner' };
+            if (state.bevel === 'white') return { outer: 'frame-white', inner: '' };
+            if (state.bevel === 'black') return { outer: 'frame-black', inner: '' };
+            return { outer: 'frame-none', inner: '' };
+        }
+
+        function buildStripElement(stripIndex) {
+            const filter = getCurrentFilter();
+            const textColor = getTextColor();
+            const bevel = getBevelClasses();
+            const scriptMeta = SCRIPT_FONTS[state.scriptFont] || SCRIPT_FONTS.script;
+
+            const card = document.createElement('div');
+            card.className = 'strip-card relative flex flex-col shrink-0 shadow-[0_20px_50px_rgba(0,0,0,0.45)] transition-all duration-200';
+            card.style.width = state.twinMode ? '260px' : '295px';
+            card.style.backgroundColor = state.bgColor;
+            card.style.padding = `${state.padding}px`;
+            card.style.paddingTop = '26px';
+            card.style.paddingBottom = '22px';
+
+            // Header Section (matches reference layout: small uppercase sans + big white script)
+            const header = document.createElement('div');
+            header.className = 'text-center mb-5 select-none px-1';
+            header.style.color = textColor;
+            header.innerHTML = `
+                <div class="font-montserrat text-sm tracking-[0.14em] uppercase font-medium leading-tight opacity-95">${escapeHtml(state.headerTop)}</div>
+                <div class="${scriptMeta.cssClass} leading-none mt-1 drop-shadow-sm" style="font-size: ${state.titleSize}px;">${escapeHtml(state.headerMain)}</div>
+            `;
+            card.appendChild(header);
+
+            // Photo Slots Grid (3 vertical)
+            const grid = document.createElement('div');
+            grid.className = 'flex flex-col';
+            grid.style.gap = `${state.padding}px`;
+
+            for (let i = 0; i < 3; i++) {
+                const photo = state.photos[i];
+                const isSwapSelected = state.swapSourceIndex === i;
+
+                // Outer Metallic Bevel Frame
+                const frameWrap = document.createElement('div');
+                frameWrap.className = `relative group transition-all duration-150 ${bevel.outer} ${
+                    isSwapSelected ? 'ring-4 ring-rose-500 scale-[0.98]' : ''
+                }`;
+
+                // Inner Photo Box (4:3 aspect ratio)
+                const innerBox = document.createElement('div');
+                innerBox.className = `relative w-full aspect-[4/3] overflow-hidden ${bevel.inner} ${
+                    photo ? 'bg-stone-900 cursor-grab active:cursor-grabbing' : 'bg-white/95 flex items-center justify-center'
+                }`;
+                innerBox.draggable = !!photo;
+
+                // Drag & Drop Swap
+                innerBox.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', i.toString());
+                    frameWrap.classList.add('opacity-50');
+                });
+                innerBox.addEventListener('dragend', () => frameWrap.classList.remove('opacity-50'));
+                innerBox.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    frameWrap.classList.add('slot-drag-over');
+                });
+                innerBox.addEventListener('dragleave', () => frameWrap.classList.remove('slot-drag-over'));
+                innerBox.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    frameWrap.classList.remove('slot-drag-over');
+                    const fromIdx = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                    if (!isNaN(fromIdx) && fromIdx !== i) swapPhotos(fromIdx, i);
+                });
+
+                // Click-to-swap
+                innerBox.addEventListener('click', (e) => {
+                    if (e.target.closest('button')) return;
+                    if (!photo && state.swapSourceIndex === null) return;
+                    if (state.swapSourceIndex === null) {
+                        if (photo) {
+                            state.swapSourceIndex = i;
+                            renderStrips();
+                        }
+                    } else if (state.swapSourceIndex === i) {
+                        state.swapSourceIndex = null;
+                        renderStrips();
+                    } else {
+                        swapPhotos(state.swapSourceIndex, i);
+                        state.swapSourceIndex = null;
+                    }
+                });
+
+                if (photo) {
+                    const img = document.createElement('img');
+                    img.src = photo;
+                    img.alt = `Foto ${i + 1}`;
+                    img.className = 'w-full h-full object-cover pointer-events-none select-none';
+                    img.style.filter = filter.css;
+                    innerBox.appendChild(img);
+
+                    // Hover action buttons
+                    const actions = document.createElement('div');
+                    actions.className = 'no-print absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity';
+                    actions.innerHTML = `
+                        <button class="btn-upload-slot w-6 h-6 rounded-md bg-white/90 hover:bg-white text-stone-900 shadow flex items-center justify-center" title="Ganti via Upload">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg>
+                        </button>
+                        <button class="btn-retake w-6 h-6 rounded-md bg-white/90 hover:bg-white text-stone-900 shadow flex items-center justify-center" title="Foto ulang">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        </button>
+                        <button class="btn-delete w-6 h-6 rounded-md bg-rose-600/90 hover:bg-rose-600 text-white shadow flex items-center justify-center" title="Hapus">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    `;
+                    actions.querySelector('.btn-upload-slot').onclick = (ev) => {
+                        ev.stopPropagation();
+                        state.uploadTargetSlot = i;
+                        inputSlotUpload.click();
+                    };
+                    actions.querySelector('.btn-retake').onclick = (ev) => {
+                        ev.stopPropagation();
+                        state.retakeIndex = i;
+                        renderStrips();
+                        if (!state.isCameraActive) startCamera();
+                    };
+                    actions.querySelector('.btn-delete').onclick = (ev) => {
+                        ev.stopPropagation();
+                        state.photos[i] = null;
+                        if (state.swapSourceIndex === i) state.swapSourceIndex = null;
+                        renderStrips();
+                    };
+                    innerBox.appendChild(actions);
+                } else {
+                    // Subtle checkerboard placeholder like reference
+                    innerBox.style.backgroundImage = 'linear-gradient(45deg, #e5e7eb 25%, transparent 25%), linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e7eb 75%), linear-gradient(-45deg, transparent 75%, #e5e7eb 75%)';
+                    innerBox.style.backgroundSize = '16px 16px';
+                    innerBox.style.backgroundPosition = '0 0, 0 8px, 8px -8px, -8px 0px';
+
+                    const ph = document.createElement('div');
+                    ph.className = 'no-print flex flex-col items-center gap-1 bg-white/80 backdrop-blur-xs px-3 py-1.5 rounded-lg shadow-sm';
+                    ph.innerHTML = `
+                        <span class="text-[11px] font-bold text-stone-700">Slot #${i + 1}</span>
+                        <button class="btn-slot-up text-[10px] font-semibold text-rose-600 hover:underline">Upload Foto</button>
+                    `;
+                    ph.querySelector('.btn-slot-up').onclick = (ev) => {
+                        ev.stopPropagation();
+                        state.uploadTargetSlot = i;
+                        inputSlotUpload.click();
+                    };
+                    innerBox.appendChild(ph);
+                }
+
+                frameWrap.appendChild(innerBox);
+                grid.appendChild(frameWrap);
+            }
+
+            card.appendChild(grid);
+
+            // Footer
+            if (state.footerText.trim() || state.showDate) {
+                const footer = document.createElement('div');
+                footer.className = 'mt-4 text-center select-none';
+                footer.style.color = textColor;
+                footer.innerHTML = `
+                    ${state.footerText.trim() ? `<div class="text-xs font-medium tracking-wide opacity-90">${escapeHtml(state.footerText)}</div>` : ''}
+                    ${state.showDate ? `<div class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-65 mt-0.5">${getFormattedDate()}</div>` : ''}
+                `;
+                card.appendChild(footer);
+            }
+
+            // Sticker Overlay
+            const stickerLayer = document.createElement('div');
+            stickerLayer.className = 'absolute inset-0 pointer-events-none overflow-hidden';
+            state.stickers.forEach((s, idx) => {
+                const el = document.createElement('div');
+                el.className = 'absolute text-2xl sm:text-3xl select-none pointer-events-auto cursor-pointer drop-shadow-md hover:scale-125 transition-transform';
+                el.style.left = `${s.x}%`;
+                el.style.top = `${s.y}%`;
+                el.style.transform = 'translate(-50%, -50%)';
+                el.textContent = s.emoji;
+                el.title = 'Klik untuk hapus stiker';
+                el.onclick = () => {
+                    state.stickers.splice(idx, 1);
+                    renderStrips();
+                };
+                stickerLayer.appendChild(el);
+            });
+            card.appendChild(stickerLayer);
+
+            return card;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function swapPhotos(i, j) {
+            const temp = state.photos[i];
+            state.photos[i] = state.photos[j];
+            state.photos[j] = temp;
+            renderStrips();
+            showToast(`Posisi Slot #${i + 1} dan #${j + 1} ditukar.`, 'info');
+        }
+
+        function renderStrips() {
+            const filled = getFilledCount();
+            slotCounterBadge.textContent = `${filled} / 3 Foto`;
+
+            if (state.retakeIndex !== null) {
+                retakeBanner.classList.remove('hidden');
+                retakeBannerText.textContent = `Memotret ulang Slot #${state.retakeIndex + 1}`;
+                captureBtnText.textContent = `Ambil Ulang Slot #${state.retakeIndex + 1}`;
+            } else {
+                retakeBanner.classList.add('hidden');
+                captureBtnText.textContent = 'Ambil Foto Sekarang';
+            }
+
+            swapHintBadge.classList.toggle('hidden', state.swapSourceIndex === null);
+            btnClearStickers.classList.toggle('hidden', state.stickers.length === 0);
+
+            updateModeButtons();
+            stripsWrapper.innerHTML = '';
+            const count = state.twinMode ? 2 : 1;
+            for (let s = 0; s < count; s++) {
+                stripsWrapper.appendChild(buildStripElement(s));
+            }
+        }
+
+        // ============================================================
+        // 7. HIGH-RES CANVAS EXPORT (WITH 3D METALLIC BEVEL)
+        // ============================================================
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+
+        function drawCoverImage(ctx, img, x, y, w, h) {
+            const imgRatio = img.width / img.height;
+            const targetRatio = w / h;
+            let sx = 0, sy = 0, sw = img.width, sh = img.height;
+            if (imgRatio > targetRatio) {
+                sw = img.height * targetRatio;
+                sx = (img.width - sw) / 2;
+            } else {
+                sh = img.width / targetRatio;
+                sy = (img.height - sh) / 2;
+            }
+            ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        }
+
+        async function drawSingleStripOnCanvas(ctx, offsetX, stripW, stripH, loadedImages) {
+            const scale = stripW / 295;
+            const pad = state.padding * scale;
+            const topPad = 48 * scale;
+            const headerH = 115 * scale;
+            const bevelThick = state.bevel === 'none' ? 0 : (state.bevel === 'silver' || state.bevel === 'gold' ? 10 * scale : 8 * scale);
+
+            // Background
+            ctx.fillStyle = state.bgColor;
+            ctx.fillRect(offsetX, 0, stripW, stripH);
+
+            // Header Text
+            const textColor = getTextColor();
+            const centerX = offsetX + stripW / 2;
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center';
+
+            if (state.headerTop.trim()) {
+                ctx.font = `500 ${Math.round(16 * scale)}px Montserrat, sans-serif`;
+                ctx.fillText(state.headerTop.toUpperCase(), centerX, topPad + 14 * scale);
+            }
+            if (state.headerMain.trim()) {
+                const scriptMeta = SCRIPT_FONTS[state.scriptFont] || SCRIPT_FONTS.script;
+                ctx.font = `${Math.round(state.titleSize * scale)}px ${scriptMeta.canvasFont}`;
+                ctx.fillText(state.headerMain, centerX, topPad + 66 * scale);
+            }
+
+            // Slots
+            const frameW = stripW - pad * 2;
+            const innerW = frameW - bevelThick * 2;
+            const innerH = innerW * (3 / 4);
+            const frameH = innerH + bevelThick * 2;
+            let curY = topPad + headerH - 22 * scale;
+
+            for (let i = 0; i < 3; i++) {
+                const fx = offsetX + pad;
+                const fy = curY;
+
+                // Draw Bevel Frame
+                if (state.bevel === 'silver') {
+                    const grad = ctx.createLinearGradient(fx, fy, fx + frameW, fy + frameH);
+                    grad.addColorStop(0, '#f3f4f6');
+                    grad.addColorStop(0.28, '#9ca3af');
+                    grad.addColorStop(0.5, '#e5e7eb');
+                    grad.addColorStop(0.78, '#4b5563');
+                    grad.addColorStop(1, '#d1d5db');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(fx, fy, frameW, frameH);
+                } else if (state.bevel === 'gold') {
+                    const grad = ctx.createLinearGradient(fx, fy, fx + frameW, fy + frameH);
+                    grad.addColorStop(0, '#fef08a');
+                    grad.addColorStop(0.28, '#ca8a04');
+                    grad.addColorStop(0.5, '#fef9c3');
+                    grad.addColorStop(0.78, '#854d0e');
+                    grad.addColorStop(1, '#eab308');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(fx, fy, frameW, frameH);
+                } else if (state.bevel === 'white') {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(fx, fy, frameW, frameH);
+                } else if (state.bevel === 'black') {
+                    ctx.fillStyle = '#09090B';
+                    ctx.fillRect(fx, fy, frameW, frameH);
+                }
+
+                // Draw Photo
+                const ix = fx + bevelThick;
+                const iy = fy + bevelThick;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(ix, iy, innerW, innerH);
+                ctx.clip();
+
+                if (loadedImages[i]) {
+                    ctx.filter = getCurrentFilter().css;
+                    drawCoverImage(ctx, loadedImages[i], ix, iy, innerW, innerH);
+                    ctx.filter = 'none';
+                } else {
+                    ctx.fillStyle = '#e5e7eb';
+                    ctx.fillRect(ix, iy, innerW, innerH);
+                }
+                ctx.restore();
+
+                curY += frameH + pad;
+            }
+
+            // Footer
+            if (state.footerText.trim() || state.showDate) {
+                ctx.fillStyle = textColor;
+                ctx.textAlign = 'center';
+                let fy = curY + 24 * scale;
+                if (state.footerText.trim()) {
+                    ctx.font = `500 ${Math.round(13 * scale)}px Inter, sans-serif`;
+                    ctx.fillText(state.footerText, centerX, fy);
+                    fy += 20 * scale;
+                }
+                if (state.showDate) {
+                    ctx.globalAlpha = 0.65;
+                    ctx.font = `500 ${Math.round(11 * scale)}px "JetBrains Mono", monospace`;
+                    ctx.fillText(getFormattedDate().toUpperCase(), centerX, fy);
+                    ctx.globalAlpha = 1;
+                }
+            }
+
+            // Stickers
+            state.stickers.forEach(s => {
+                ctx.save();
+                ctx.font = `${Math.round(stripW * 0.11)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(s.emoji, offsetX + (s.x / 100) * stripW, (s.y / 100) * stripH);
+                ctx.restore();
+            });
+        }
+
+        async function exportPNG() {
+            if (getFilledCount() === 0) {
+                showToast('Belum ada foto untuk diunduh! Ambil atau upload foto dulu.', 'error');
+                return;
+            }
+            showToast('Merender gambar resolusi tinggi...', 'info');
+            await document.fonts.ready;
+
+            const stripW = 700;
+            const scale = stripW / 295;
+            const pad = state.padding * scale;
+            const bevelThick = state.bevel === 'none' ? 0 : (state.bevel === 'silver' || state.bevel === 'gold' ? 10 * scale : 8 * scale);
+            const innerW = stripW - pad * 2 - bevelThick * 2;
+            const frameH = innerW * (3 / 4) + bevelThick * 2;
+            const footerH = (state.footerText.trim() || state.showDate) ? 95 * scale : 24 * scale;
+            const stripH = Math.round(48 * scale + 93 * scale + frameH * 3 + pad * 3 + footerH);
+
+            const gapBetween = state.twinMode ? 60 : 0;
+            const canvas = document.getElementById('export-canvas');
+            canvas.width = state.twinMode ? stripW * 2 + gapBetween : stripW;
+            canvas.height = stripH;
+            const ctx = canvas.getContext('2d');
+
+            if (state.twinMode) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            const loadedImages = [];
+            for (let i = 0; i < 3; i++) {
+                loadedImages.push(state.photos[i] ? await loadImage(state.photos[i]) : null);
+            }
+
+            await drawSingleStripOnCanvas(ctx, 0, stripW, stripH, loadedImages);
+            if (state.twinMode) {
+                await drawSingleStripOnCanvas(ctx, stripW + gapBetween, stripW, stripH, loadedImages);
+            }
+
+            const link = document.createElement('a');
+            link.download = `LensaKita-${state.templateId}-${state.twinMode ? 'kembar' : 'tunggal'}-${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('Strip foto PNG berhasil diunduh!', 'success');
+        }
+
+        // ============================================================
+        // 8. EVENT LISTENERS
+        // ============================================================
+        btnStartCamera.addEventListener('click', startCamera);
+        btnCapture.addEventListener('click', handleCaptureClick);
+
+        btnMirror.addEventListener('click', () => {
+            state.mirror = !state.mirror;
+            mirrorLabel.textContent = `Cermin: ${state.mirror ? 'ON' : 'OFF'}`;
+            updateVideoFilter();
+        });
+
+        btnCancelRetake.addEventListener('click', () => {
+            state.retakeIndex = null;
+            renderStrips();
+        });
+
+        inputUpload.addEventListener('change', (e) => {
+            Array.from(e.target.files || []).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = ev => insertPhoto(ev.target.result);
+                reader.readAsDataURL(file);
+            });
+            e.target.value = '';
+        });
+
+        inputSlotUpload.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file || state.uploadTargetSlot === null) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                insertPhoto(ev.target.result, state.uploadTargetSlot);
+                state.uploadTargetSlot = null;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        });
+
+        btnModeSingle.addEventListener('click', () => { state.twinMode = false; renderStrips(); });
+        btnModeTwin.addEventListener('click', () => { state.twinMode = true; renderStrips(); });
+
+        inputHeaderTop.addEventListener('input', e => { state.headerTop = e.target.value; renderStrips(); });
+        inputHeaderMain.addEventListener('input', e => { state.headerMain = e.target.value; renderStrips(); });
+        selectScriptFont.addEventListener('change', e => { state.scriptFont = e.target.value; renderStrips(); });
+        selectBevel.addEventListener('change', e => { state.bevel = e.target.value; renderStrips(); });
+
+        inputBgColor.addEventListener('input', e => {
+            state.bgColor = e.target.value;
+            bgColorHex.textContent = e.target.value.toUpperCase();
+            renderStrips();
+        });
+
+        sliderPadding.addEventListener('input', e => {
+            state.padding = parseInt(e.target.value, 10);
+            paddingVal.textContent = `${state.padding}px`;
+            renderStrips();
+        });
+
+        sliderTitleSize.addEventListener('input', e => {
+            state.titleSize = parseInt(e.target.value, 10);
+            titleSizeVal.textContent = `${state.titleSize}px`;
+            renderStrips();
+        });
+
+        inputFooterText.addEventListener('input', e => { state.footerText = e.target.value; renderStrips(); });
+        toggleDate.addEventListener('change', e => {
+            state.showDate = e.target.checked;
+            customDateControls.classList.toggle('opacity-50', !state.showDate);
+            customDateControls.classList.toggle('pointer-events-none', !state.showDate);
+            renderStrips();
+        });
+
+        inputDateText.addEventListener('input', e => {
+            state.customDate = e.target.value;
+            renderStrips();
+        });
+
+        inputDatePicker.addEventListener('change', e => {
+            if (!e.target.value) return;
+            const [y, m, d] = e.target.value.split('-').map(Number);
+            const selectedDate = new Date(y, m - 1, d);
+            const formatted = formatDateID(selectedDate);
+            state.customDate = formatted;
+            inputDateText.value = formatted;
+            renderStrips();
+        });
+
+        btnDateToday.addEventListener('click', () => {
+            setTodayDate();
+            renderStrips();
+            showToast('Tanggal diatur ke hari ini.', 'info');
+        });
+
+        btnClearStickers.addEventListener('click', () => {
+            state.stickers = [];
+            renderStrips();
+        });
+
+        document.getElementById('btn-reset-all').addEventListener('click', () => {
+            state.photos = [null, null, null];
+            state.stickers = [];
+            state.retakeIndex = null;
+            state.swapSourceIndex = null;
+            renderStrips();
+            showToast('Semua foto telah dibersihkan.', 'info');
+        });
+
+        document.getElementById('btn-download').addEventListener('click', exportPNG);
+
+        document.getElementById('btn-print').addEventListener('click', () => {
+            if (getFilledCount() === 0) {
+                showToast('Belum ada foto untuk dicetak! Ambil atau upload foto dulu.', 'error');
+                return;
+            }
+            window.print();
+        });
+
+        // Init
+        setTodayDate();
+        renderFilterButtons();
+        renderTemplateButtons();
+        renderStickerPalette();
+        renderStrips();
+    </script>
+</body>
+</html>
